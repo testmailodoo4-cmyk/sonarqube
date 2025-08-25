@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <record id="project_task_view_form" model="ir.ui.view">
+            <field name="name">project.task.form.timesheet_grid.extended_timer</field>
+            <field name="model">project.task</field>
+            <field name="inherit_id" ref="timesheet_grid.project_task_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='timer_start']" position="attributes">
+                    <attribute name="widget">extended_timer_start_field</attribute>
+<!--                    <attribute name="class">align-self-center me-auto ms-2 h2</attribute>-->
+<!--                    <attribute name="groups">hr_timesheet.group_hr_timesheet_user</attribute>-->
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

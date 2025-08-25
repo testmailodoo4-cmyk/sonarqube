@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+<record id="email_template_timesheet_notification" model="mail.template">
+    <field name="name">Daily Timesheet Notification</field>
+    <field name="model_id" ref="hr_timesheet.model_hr_timesheet"/>
+    <field name="subject">{{ ctx.get('recipient_type') == 'team_lead' and ('Daily Timesheet Report - ' + str(ctx.get('check_date', 'N/A')) + ' (' + str(ctx.get('employee_count', 0)) + ' incomplete)') or ('Timesheet Reminder - ' + str(ctx.get('check_date', 'N/A')) + ' (Missing ' + str(ctx.get('missing_hours', 0)) + 'h)') }}</field>
+    <field name="email_from">{{ user.email_formatted or 'hr@yourcompany.com' }}</field>
+    <field name="email_to">{{ ctx.get('email_to', '') }}</field>
+    <field name="body_html" type="html">
+        <div style="margin: 0px; padding: 0px;">
+            <p style="margin: 0px; padding: 10px;">
+
+                <!-- Team Lead Content -->
+                <t t-if="ctx.get('recipient_type') == 'team_lead'">
+                    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+                        <h3 style="color: #dc3545; margin-top: 0;">📊 Daily Timesheet Report</h3>
+                        <strong>Date:</strong> <t t-out="ctx.get('check_date', 'N/A')"/><br/>
+                        <strong>Employees with incomplete hours:</strong> <t t-out="ctx.get('employee_count', 0)"/>
+                    </div>
+
+                    <strong>Summary:</strong>
+                    <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; margin-top: 10px;">
+                        <thead style="background-color: #e9ecef;">
+                            <tr>
+                                <th style="text-align: left;">Employee</th>
+                                <th style="text-align: center;">Hours Worked</th>
+                                <th style="text-align: center;">Hours Missing</th>
+                                <th style="text-align: left;">Tasks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="ctx.get('incomplete_employees', [])" t-as="emp">
+                                <tr>
+                                    <td><strong><t t-out="emp['employee'].name"/></strong></td>
+                                    <td style="text-align: center;"><t t-out="f'{emp['total_hours']:.1f}h'"/></td>
+                                    <td style="text-align: center; color: #dc3545;"><strong><t t-out="f'{8.0 - emp['total_hours']:.1f}h'"/></strong></td>
+                                    <td>
+                                        <t t-foreach="emp['tasks'][:2]" t-as="task">
+                                            • <t t-out="task['project']"/> - <t t-out="task['task']"/>: <t t-out="f'{task['hours']:.1f}h'"/><br/>
+                                        </t>
+                                        <t t-if="len(emp['tasks']) > 2">
+                                            <em style="color: #6c757d;">... and <t t-out="len(emp['tasks']) - 2"/> more task(s)</em>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <br/>
+                    <div style="background-color: #fff3cd; padding: 10px; border-radius: 4px; border-left: 4px solid #ffc107;">
+                        <strong>Action Required:</strong> Please follow up with these employees regarding their timesheet completion.
+                    </div>
+                </t>
+
+                <!-- Employee Content -->
+                <t t-if="ctx.get('recipient_type') == 'employee'">
+                    <t t-set="emp_data" t-value="ctx.get('employee_data', {})"/>
+
+                    Dear <t t-out="emp_data.get('employee', {}).get('name', 'Employee')"/>,
+                    <br/><br/>
+                    Your timesheet for <strong><t t-out="ctx.get('check_date', 'N/A')"/></strong> is incomplete.
+                    <br/><br/>
+
+                    <strong>📋 Summary:</strong><br/>
+                    • Hours worked: <strong style="color: #28a745;"><t t-out="f'{emp_data.get('total_hours', 0):.1f}h'"/></strong><br/>
+                    • Expected hours: <strong>8.00h</strong><br/>
+                    • Missing hours: <strong style="color: #dc3545;"><t t-out="f'{ctx.get('missing_hours', 0):.1f}h'"/></strong>
+                    <br/><br/>
+
+                    <strong>🎯 Your logged activities:</strong>
+                    <ul>
+                        <t t-foreach="emp_data.get('tasks', [])" t-as="task">
+                            <li>
+                                <strong><t t-out="task['project']"/> - <t t-out="task['task']"/></strong>:
+                                <t t-out="f'{task['hours']:.1f}h'"/>
+                                <t t-if="task.get('description')"><br/>
+                                    <em style="color: #6c757d;"><t t-out="task['description']"/></em>
+                                </t>
+                            </li>
+                        </t>
+                    </ul>
+
+                    <t t-if="not emp_data.get('tasks')">
+                        <div style="color: #6c757d; font-style: italic; text-align: center; padding: 10px;">
+                            No timesheet entries found for this date
+                        </div>
+                    </t>
+
+                    Please update your timesheet to complete the required 8 hours for this date.
+                    Contact the following team leads for further explanation and guidance:
+                    <br/><br/>
+                    <ul>
+                        <t t-foreach="ctx.get('team_leads', [])" t-as="team_lead">
+                            <li>
+                                <t t-out="team_lead.name"/> (<t t-out="team_lead.email_formatted"/>)
+                            </li>
+                        </t>
+                    </ul>
+                </t>
+
+                Best regards,<br/>
+                <t t-if="ctx.get('recipient_type') == 'team_lead'">Timesheet Monitoring System</t>
+                <t t-if="ctx.get('recipient_type') == 'employee'">HR Team</t>
+                <br/><br/>
+            </p>
+        </div>
+    </field>
+    <field name="auto_delete" eval="False"/>
+    <field name="lang">{{ user.lang }}</field>
+</record>
+</odoo>

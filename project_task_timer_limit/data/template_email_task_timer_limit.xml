@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="email_template_task_assignee_notification" model="mail.template">
+        <field name="name">Task Incomplete - Contact Team Leads</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="subject">Action Required: Task {{ object.name }} Incomplete</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or object.env.user.email_formatted) }}</field>
+        <field name="email_to">{{ ','.join(object.user_ids.mapped('email_formatted')) or '' }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p style="margin: 0px; padding: 10px;">
+                    Dear <t t-out="(' and '.join(object.user_ids.mapped('name'))) or 'Assignee'"/>,
+                    <br/><br/>
+                    The task <strong><t t-out="object.name"/></strong> has not been completed within the allocated time limit.
+                    Please contact the following team leads for further explanation and guidance:
+                    <br/><br/>
+                    <ul>
+                        <t t-foreach="ctx.get('team_leads', [])" t-as="team_lead">
+                            <li>
+                                <t t-out="team_lead.name"/> (<t t-out="team_lead.email_formatted"/>)
+                            </li>
+                        </t>
+                    </ul>
+                    <br/>
+                    <a t-attf-href="#{object.get_base_url()}/web#id=#{object.id}&amp;model=project.task&amp;view_type=form" style="text-decoration: none; color: #875A7B;">
+                        View Task
+                    </a>
+                    <br/><br/>
+                </p>
+            </div>
+        </field>
+        <field name="auto_delete" eval="False"/>
+        <field name="lang">{{ object.user_ids and object.user_ids[0].partner_id.lang or user.lang }}</field>
+    </record>
+
+    <record id="email_template_timer_limit_reached" model="mail.template">
+        <field name="name">Task Timer Limit Reached Notification</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="subject">Timer Limit Reached for Task: {{ object.name }}</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or object.env.user.email_formatted) }}</field>
+         <field name="email_to">{{ ctx['email_to'] }}</field>
+
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p style="margin: 0px; padding: 10px;">
+                    Hi Team,
+                    <br/><br/>
+                    The timer limit for task <strong><t t-out="object.name"/></strong> has been reached or exceeded.
+                    <br/><br/>
+                    <strong>Task Details:</strong><br/>
+                    • Project: <t t-out="object.project_id.name or 'N/A'"/><br/>
+                    • Assignee(s): <t t-out="', '.join(object.user_ids.mapped('name')) or 'Unassigned'"/><br/>
+                    • Stage: <t t-out="object.stage_id.name or 'N/A'"/><br/>
+                    <br/>
+                    Please review the task and take necessary actions.
+                    <br/><br/>
+                    <a t-attf-href="#{object.get_base_url()}/web#id=#{object.id}&amp;model=project.task&amp;view_type=form"
+                       style="text-decoration: none; color: #875A7B;">
+                        View Task
+                    </a>
+                </p>
+            </div>
+        </field>
+        <field name="auto_delete" eval="False"/>
+        <field name="lang">{{ user.lang }}</field>
+    </record>
+
+
+</odoo>
